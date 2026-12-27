@@ -1,0 +1,12 @@
+// Put this folder, with the release APK renamed to GoatAccount.apk, in your ROM
+// source (for example packages/apps/GoatAccount) and add to your device makefile:
+//     PRODUCT_PACKAGES += GoatAccount
+android_app_import {
+    name: "GoatAccount",
+    apk: "GoatAccount.apk",
+    presigned: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
