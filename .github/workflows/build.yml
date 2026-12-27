@@ -43,7 +43,9 @@ jobs:
           ./gradlew --no-daemon :app:assembleRelease
       - name: Show which key signed the APK
         run: |
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/*.apk | grep "SHA-1"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --verbose --min-sdk-version 21 --print-certs app/build/outputs/apk/release/*.apk > signature.txt
+          grep -E "Verified using v[123] |SHA-1" signature.txt
+          for v in 1 2 3; do grep -q "Verified using v$v scheme.*: true" signature.txt; done
       - uses: actions/upload-artifact@v4
         with:
           name: goat-account-apk
