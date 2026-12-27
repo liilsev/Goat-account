@@ -56,6 +56,7 @@ object BackupAccess {
     fun handle(context: Context, caller: String, method: String, extras: Bundle?): Bundle {
         val result = Bundle()
         val user = Firebase.auth.currentUser
+        SystemAccount.update(context, user)
         val state = when {
             user == null -> STATE_SIGNED_OUT
             isRevoked(context, caller) -> STATE_REVOKED
