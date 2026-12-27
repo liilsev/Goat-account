@@ -2,16 +2,22 @@ package com.example.data
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
 import com.example.R
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
@@ -26,6 +32,7 @@ object BackupAccess {
     const val METHOD_STATUS = "backup_status"
     const val METHOD_SAVE = "backup_save"
     const val METHOD_LOAD = "backup_load"
+    const val METHOD_PROFILE = "backup_profile"
 
     const val STATE_SIGNED_OUT = "signed_out"
     const val STATE_NEEDS_APPROVAL = "needs_approval"
@@ -82,6 +89,7 @@ object BackupAccess {
                         TimeUnit.SECONDS,
                     )
                 }
+                METHOD_PROFILE -> addProfile(context, user, result)
                 METHOD_LOAD -> {
                     // Server only, so "no backup" is never guessed from an empty offline cache.
                     val snapshot = Tasks.await(document.get(Source.SERVER), TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -95,6 +103,50 @@ object BackupAccess {
         }
         return result
     }
+
+    /** What an approved app may show on its account page. */
+    private fun addProfile(context: Context, user: FirebaseUser, result: Bundle) {
+        val database = FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
+        val profile = Tasks.await(
+            database.collection("users").document(user.uid).get(),
+            TIMEOUT_SECONDS,
+            TimeUnit.SECONDS,
+        ).toObject(UserProfile::class.java)
+
+        result.putString("display_name", profile?.displayName?.ifBlank { null } ?: user.displayName.orEmpty())
+        result.putString("goat_handle", profile?.goatHandle.orEmpty())
+        result.putLong("user_number", profile?.effectiveUserNumber ?: 0L)
+        result.putString("bio", profile?.bio.orEmpty())
+        result.putString("phone", profile?.phoneNumber ?: user.phoneNumber.orEmpty())
+        result.putLong("created_at", profile?.createdAt?.toDate()?.time ?: user.metadata?.creationTimestamp ?: 0L)
+        avatarOf(context, user, profile?.photoUrl ?: user.photoUrl?.toString())
+            ?.let { result.putByteArray("avatar", it) }
+    }
+
+    /** The profile picture as a small JPEG, so the other app needs no access to our files. */
+    private fun avatarOf(context: Context, user: FirebaseUser, photoUrl: String?): ByteArray? = runCatching {
+        val custom = context
+            .getSharedPreferences(DevicePreferences.PROVIDER_CACHE_PREFS, Context.MODE_PRIVATE)
+            .getString(DevicePreferences.CUSTOM_AVATAR_PREFIX + user.uid, null)
+        val builtIn = GoatAvatar.fromKey(photoUrl)
+        val bitmap = when {
+            custom != null && File(custom).exists() -> BitmapFactory.decodeFile(custom)
+            builtIn != null -> BitmapFactory.decodeResource(context.resources, builtIn.drawableRes)
+            photoUrl?.startsWith("https://") == true -> {
+                val connection = URL(photoUrl).openConnection().apply {
+                    connectTimeout = 8_000
+                    readTimeout = 8_000
+                }
+                connection.getInputStream().use(BitmapFactory::decodeStream)
+            }
+            else -> null
+        } ?: return@runCatching null
+        val side = minOf(bitmap.width, bitmap.height)
+        val square = Bitmap.createBitmap(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side)
+        ByteArrayOutputStream().also {
+            Bitmap.createScaledBitmap(square, 256, 256, true).compress(Bitmap.CompressFormat.JPEG, 88, it)
+        }.toByteArray()
+    }.getOrNull()
 
     private fun isRevoked(context: Context, packageName: String): Boolean =
         DevicePreferences.recordDetectedAppAccess(context, packageName, labelOf(context, packageName))?.revoked == true

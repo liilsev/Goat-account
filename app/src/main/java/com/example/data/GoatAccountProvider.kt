@@ -25,6 +25,7 @@ class GoatAccountProvider : ContentProvider() {
             BackupAccess.METHOD_STATUS,
             BackupAccess.METHOD_SAVE,
             BackupAccess.METHOD_LOAD,
+            BackupAccess.METHOD_PROFILE,
         )
     }
 

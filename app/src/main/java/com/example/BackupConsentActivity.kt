@@ -35,7 +35,8 @@ class BackupConsentActivity : Activity() {
             .setTitle("Back up $label?")
             .setMessage(
                 "$label will save its history, bookmarks, shortcuts and settings to " +
-                    "${user.email ?: "your Goat Account"}, and can read that backup on this device.",
+                    "${user.email ?: "your Goat Account"}. It can read that backup and show your profile " +
+                    "(name, picture, Goat ID, email, phone and bio).",
             )
             .setPositiveButton("Allow") { _, _ ->
                 DevicePreferences(applicationContext).setDetectedAppRevoked(caller, false)
