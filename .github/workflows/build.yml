@@ -16,19 +16,22 @@ jobs:
           java-version: '21'
       - name: Create a signing key for this build
         run: |
-          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Goat Account"
+          keytool -genkeypair -keystore my-upload-key.jks -storepass goat-release-build -keypass goat-release-build -alias upload -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Goat Account"
       - name: Stand in for the Google sign-in id while Firebase has none
         run: |
           if ! grep -q '"client_type": 3' app/google-services.json; then
-            mkdir -p app/src/debug/res/values
-            echo '<resources><string name="default_web_client_id">not-configured</string></resources>' > app/src/debug/res/values/signin.xml
+            mkdir -p app/src/release/res/values
+            echo '<resources><string name="default_web_client_id">not-configured</string></resources>' > app/src/release/res/values/signin.xml
           fi
       - name: Build APK
+        env:
+          STORE_PASSWORD: goat-release-build
+          KEY_PASSWORD: goat-release-build
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew --no-daemon :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: goat-account-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
