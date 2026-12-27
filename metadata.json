@@ -1,0 +1,6 @@
+{
+  "name": "Goat Account",
+  "description": "Unified numeric Goat Account identity, profile editor, biometric lock, and active session manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

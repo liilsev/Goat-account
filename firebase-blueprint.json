@@ -1,0 +1,171 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Goat Account user profile with numeric user ID, editable details, and biometric preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the account owner." },
+        "userNumber": { "type": "integer", "description": "Stable 10-digit numeric Goat Account ID used automatically by connected apps for data storage." },
+        "displayName": { "type": "string", "description": "Display name for the account." },
+        "email": { "type": "string", "description": "Verified account email address (optional)." },
+        "goatHandle": { "type": "string", "description": "Unique Goat account handle (e.g., @alex)." },
+        "bio": { "type": "string", "description": "Optional short profile note or bio." },
+        "phoneNumber": { "type": "string", "description": "Optional contact phone number." },
+        "photoUrl": { "type": "string", "description": "Profile avatar URL (optional)." },
+        "biometricEnabled": { "type": "boolean", "description": "Whether biometric unlock is enabled for Goat Account." },
+        "biometricScope": {
+          "type": "string",
+          "enum": ["ALL_APPS", "CONNECTED_APPS", "TV_AND_BROWSER", "VAULT_ONLY"],
+          "description": "Where biometric confirmation is enforced."
+        },
+        "requireBiometricForPairing": { "type": "boolean", "description": "Require fingerprint or face scan before sensitive security actions." },
+        "browserLinked": { "type": "boolean", "description": "Legacy link flag kept for compatibility." },
+        "tvLinked": { "type": "boolean", "description": "Legacy link flag kept for compatibility." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "goatHandle",
+        "biometricEnabled",
+        "biometricScope",
+        "requireBiometricForPairing",
+        "browserLinked",
+        "tvLinked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeviceSession": {
+      "title": "DeviceSession",
+      "description": "Active or revoked connected app and device session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this session." },
+        "appType": {
+          "type": "string",
+          "enum": ["GOAT_ACCOUNT", "CONNECTED_APP", "GOAT_BROWSER", "GOATED_TV"],
+          "description": "Application category associated with this session."
+        },
+        "deviceName": { "type": "string", "description": "Human-readable app or device label." },
+        "deviceId": { "type": "string", "description": "Unique sanitized device or app identifier." },
+        "platform": { "type": "string", "description": "Operating system or runtime string." },
+        "authMethod": {
+          "type": "string",
+          "enum": ["GOOGLE_SSO", "BIOMETRIC_PASSKEY", "AUTO_DETECTED", "TV_PAIRING_CODE"],
+          "description": "Method used to establish this session."
+        },
+        "packageName": { "type": "string", "description": "Optional Android package name of an auto-detected connected app." },
+        "appLabel": { "type": "string", "description": "Optional resolved app label of an auto-detected connected app." },
+        "locationLabel": { "type": "string", "description": "Optional context label such as This Device or Detected automatically." },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "REVOKED"],
+          "description": "Lifecycle state; REVOKED is terminal."
+        },
+        "revokedReason": { "type": "string", "description": "Optional reason recorded when remotely revoked." },
+        "lastActiveAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last activity (FieldValue.serverTimestamp())." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp (FieldValue.serverTimestamp())." },
+        "revokedAt": { "type": "string", "format": "date-time", "description": "Optional server timestamp when session was revoked." }
+      },
+      "required": [
+        "userId",
+        "appType",
+        "deviceName",
+        "deviceId",
+        "platform",
+        "authMethod",
+        "status",
+        "lastActiveAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PairingRequest": {
+      "title": "PairingRequest",
+      "description": "Historical request record retained for backward compatibility.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "appType": {
+          "type": "string",
+          "enum": ["CONNECTED_APP", "GOAT_BROWSER", "GOATED_TV"],
+          "description": "Target app category."
+        },
+        "pairingCode": { "type": "string", "description": "Alphanumeric code." },
+        "deviceName": { "type": "string", "description": "Device label." },
+        "platform": { "type": "string", "description": "Platform string." },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "DENIED", "EXPIRED"],
+          "description": "Outcome; non-PENDING states are terminal."
+        },
+        "approvedWithBiometric": { "type": "boolean", "description": "True when confirmed with biometrics." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": [
+        "userId",
+        "appType",
+        "pairingCode",
+        "deviceName",
+        "platform",
+        "status",
+        "approvedWithBiometric",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SecurityEvent": {
+      "title": "SecurityEvent",
+      "description": "Immutable append-only audit log of account actions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "SIGN_IN",
+            "BIOMETRIC_UNLOCK",
+            "BIOMETRIC_TOGGLED",
+            "PROFILE_UPDATED",
+            "SESSION_AUTHORIZED",
+            "SESSION_REVOKED",
+            "REVOKE_ALL_SESSIONS",
+            "APP_LINK_UPDATED"
+          ],
+          "description": "Security action type."
+        },
+        "appType": {
+          "type": "string",
+          "enum": ["GOAT_ACCOUNT", "CONNECTED_APP", "GOAT_BROWSER", "GOATED_TV"],
+          "description": "App category related to this event."
+        },
+        "summary": { "type": "string", "description": "Concise human-readable description of the event." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server event timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "eventType", "appType", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user Goat Account profile with numeric ID and editable details."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/DeviceSession" },
+      "description": "Active and revoked connected apps and device sessions."
+    },
+    "/users/{userId}/pairingRequests/{pairingId}": {
+      "schema": { "$ref": "#/entities/PairingRequest" },
+      "description": "Historical request records."
+    },
+    "/users/{userId}/securityEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityEvent" },
+      "description": "Immutable security audit log for the authenticated user."
+    }
+  }
+}

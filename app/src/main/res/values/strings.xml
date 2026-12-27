@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Goat Account</string>
+    <string name="tagline">Your numeric ID and biometric profile vault</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="unlock_biometric">Unlock with Biometrics</string>
+    <string name="tab_account">Account</string>
+    <string name="tab_sessions">Apps</string>
+    <string name="tab_security">Security</string>
+    <string name="edit_profile">Edit Info</string>
+    <string name="cd_brand_hero">Goat Account secure identity and biometric shield illustration</string>
+    <string name="cd_ecosystem_banner">Goat Account abstract background banner</string>
+    <string name="cd_goat_logo">Goat Account emblem</string>
+    <string name="cd_copy">Copy to clipboard</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_search_clear">Clear search</string>
+    <string name="cd_edit_profile">Edit user info</string>
+    <string name="revoke_all_other">Revoke Others</string>
+    <string name="revoke_access">Revoke Access</string>
+    <string name="sign_out">Sign Out</string>
+</resources>
