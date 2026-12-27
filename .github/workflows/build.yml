@@ -14,9 +14,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Create a signing key for this build
+      # The permanent key lives in repository secrets. Without them a throwaway
+      # key is made, and Google sign-in will not work in that APK.
+      - name: Set up the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GOAT_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GOAT_KEYSTORE_PASSWORD }}
         run: |
-          keytool -genkeypair -keystore my-upload-key.jks -storepass goat-release-build -keypass goat-release-build -alias upload -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Goat Account"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            password="$KEYSTORE_PASSWORD"
+          else
+            echo "::warning::No signing key secret; using a throwaway key"
+            password=goat-release-build
+            keytool -genkeypair -keystore my-upload-key.jks -storepass "$password" -keypass "$password" -alias upload -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Goat Account"
+          fi
+          echo "STORE_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$password" >> "$GITHUB_ENV"
       - name: Stand in for the Google sign-in id while Firebase has none
         run: |
           if ! grep -q '"client_type": 3' app/google-services.json; then
@@ -24,9 +38,6 @@ jobs:
             echo '<resources><string name="default_web_client_id">not-configured</string></resources>' > app/src/release/res/values/signin.xml
           fi
       - name: Build APK
-        env:
-          STORE_PASSWORD: goat-release-build
-          KEY_PASSWORD: goat-release-build
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleRelease
