@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-goatacco-18029bcc-8107-411c-b1ce-7feb4dec1779",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ],

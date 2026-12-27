@@ -1,0 +1,19 @@
+{
+  "project_info": {
+    "project_number": "766344438327",
+    "project_id": "coated-tv",
+    "storage_bucket": "coated-tv.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:766344438327:android:3de5a823d3b3ba64ccd5b2",
+        "android_client_info": { "package_name": "com.goat.account" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyCU1fS8tVUbHhS8yxY2dCU-QSEtjxZ-mJg" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}
