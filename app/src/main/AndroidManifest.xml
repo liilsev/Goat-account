@@ -7,7 +7,7 @@
 
     <!-- Read-only permission allowing sibling apps to automatically detect the active Goat Account -->
     <permission
-        android:name="com.aistudio.goataccount.permission.READ_ACCOUNT"
+        android:name="com.goat.account.permission.READ_ACCOUNT"
         android:label="Read Goat Account ID"
         android:protectionLevel="normal" />
 
@@ -40,7 +40,7 @@
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
             <intent-filter>
-                <action android:name="com.aistudio.goataccount.action.APPROVE_BACKUP" />
+                <action android:name="com.goat.account.action.APPROVE_BACKUP" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
@@ -50,7 +50,7 @@
             android:name=".data.GoatAccountProvider"
             android:authorities="${applicationId}.provider"
             android:exported="true"
-            android:readPermission="com.aistudio.goataccount.permission.READ_ACCOUNT" />
+            android:readPermission="com.goat.account.permission.READ_ACCOUNT" />
     </application>
 
 </manifest>
