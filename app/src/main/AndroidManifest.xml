@@ -33,6 +33,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Another app asks to back up into this account; the user decides. -->
+        <activity
+            android:name=".BackupConsentActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+            <intent-filter>
+                <action android:name="com.aistudio.goataccount.action.APPROVE_BACKUP" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Automatic read-only account discovery provider for other apps storing user data -->
         <provider
             android:name=".data.GoatAccountProvider"

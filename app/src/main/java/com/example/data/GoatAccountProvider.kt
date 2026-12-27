@@ -7,6 +7,7 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Binder
+import android.os.Bundle
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 
@@ -18,6 +19,14 @@ import com.google.firebase.auth.auth
  * Query URI: content://<applicationId>.provider/account
  */
 class GoatAccountProvider : ContentProvider() {
+
+    private companion object {
+        val BACKUP_METHODS = setOf(
+            BackupAccess.METHOD_STATUS,
+            BackupAccess.METHOD_SAVE,
+            BackupAccess.METHOD_LOAD,
+        )
+    }
 
     override fun onCreate(): Boolean = true
 
@@ -96,6 +105,15 @@ class GoatAccountProvider : ContentProvider() {
             val info = ctx.packageManager.getApplicationInfo(packageName, 0)
             ctx.packageManager.getApplicationLabel(info).toString().trim()
         }.getOrNull()?.takeIf { it.isNotBlank() } ?: packageName
+    }
+
+    /** Backup requests. These check the user's approval themselves. */
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        if (method !in BACKUP_METHODS) return null
+        val ctx = context ?: return null
+        // getCallingPackage is checked by the system against the caller's UID.
+        val caller = callingPackage ?: return null
+        return BackupAccess.handle(ctx, caller, method, extras)
     }
 
     override fun getType(uri: Uri): String = "vnd.android.cursor.item/vnd.goataccount.account"

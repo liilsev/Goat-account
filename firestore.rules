@@ -231,6 +231,21 @@ service cloud.firestore {
         allow delete: if isOwner(userId) && isValidId(sessionId) && existing().status == 'REVOKED';
       }
 
+      // One backup document per connected app (history, bookmarks, settings)
+      match /backups/{backupId} {
+        allow get, delete: if isOwner(userId) && isValidId(backupId);
+        allow list: if false;
+
+        allow create, update: if isOwner(userId) &&
+          isValidId(backupId) &&
+          incoming().keys().hasAll(['userId', 'packageName', 'data', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'packageName', 'data', 'updatedAt']) &&
+          incoming().userId == userId &&
+          incoming().packageName is string && incoming().packageName.size() <= 128 &&
+          incoming().data is bytes && incoming().data.size() <= 700000 &&
+          incoming().updatedAt == request.time;
+      }
+
       // Historical pairing requests subcollection
       match /pairingRequests/{pairingId} {
         allow get: if isOwner(userId) && isValidId(pairingId);

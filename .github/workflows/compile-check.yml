@@ -1,0 +1,23 @@
+name: Compile check
+on:
+  push:
+    branches: [browser-backup]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Placeholder sign-in id (the real one comes from google-services.json)
+        run: |
+          mkdir -p app/src/debug/res/values
+          echo '<resources><string name="default_web_client_id">ci</string></resources>' > app/src/debug/res/values/ci.xml
+      - name: Compile
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:compileDebugKotlin
