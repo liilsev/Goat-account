@@ -41,6 +41,9 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleRelease
+      - name: Show which key signed the APK
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/*.apk | grep "SHA-1"
       - uses: actions/upload-artifact@v4
         with:
           name: goat-account-apk
