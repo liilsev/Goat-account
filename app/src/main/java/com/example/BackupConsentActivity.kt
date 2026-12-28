@@ -34,7 +34,7 @@ class BackupConsentActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Back up $label?")
             .setMessage(
-                "$label will save its history, bookmarks, shortcuts and settings to " +
+                "$label will save its history, bookmarks, tabs, shortcuts, settings and encrypted passwords to " +
                     "${user.email ?: "your Goat Account"}. It can read that backup and show your profile " +
                     "(name, picture, Goat ID, email, phone and bio).",
             )

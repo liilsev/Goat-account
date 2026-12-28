@@ -25,8 +25,9 @@ import java.util.concurrent.TimeUnit
  * Lets another app keep one backup blob in the signed-in user's account.
  *
  * The app never receives a token: it hands bytes to this process, which writes
- * them under users/{uid}/backups. Access needs the user's approval, which is
- * pinned to the app's signing certificate and to the account that approved it.
+ * them under users/{uid}/backups. Apps signed with this app's own key are the
+ * user's Goat apps and link by themselves. Any other app needs the user's
+ * approval, pinned to its signing certificate and the account that approved it.
  */
 object BackupAccess {
     const val METHOD_STATUS = "backup_status"
@@ -152,7 +153,12 @@ object BackupAccess {
     private fun isRevoked(context: Context, packageName: String): Boolean =
         DevicePreferences.recordDetectedAppAccess(context, packageName, labelOf(context, packageName))?.revoked == true
 
+    /** The signature is checked, not the name: anyone can copy a package name. */
+    private fun isGoatApp(context: Context, packageName: String): Boolean =
+        context.packageManager.checkSignatures(context.packageName, packageName) == PackageManager.SIGNATURE_MATCH
+
     private fun isApproved(context: Context, packageName: String, uid: String): Boolean {
+        if (isGoatApp(context, packageName)) return true
         val certificate = certificateOf(context, packageName) ?: return false
         return context.getSharedPreferences(GRANTS, Context.MODE_PRIVATE)
             .getString(packageName, null) == "$uid|$certificate"
