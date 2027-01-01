@@ -108,13 +108,16 @@ class GoatAccountProvider : ContentProvider() {
         }.getOrNull()?.takeIf { it.isNotBlank() } ?: packageName
     }
 
-    /** Backup requests. These check the user's approval themselves. */
+    /** Backup and signature-verified SSO requests. Each checks authorization itself. */
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-        if (method !in BACKUP_METHODS) return null
         val ctx = context ?: return null
         // getCallingPackage is checked by the system against the caller's UID.
         val caller = callingPackage ?: return null
-        return BackupAccess.handle(ctx, caller, method, extras)
+        return when (method) {
+            SsoTokenAccess.METHOD_ISSUE_TOKEN -> SsoTokenAccess.handle(ctx, caller)
+            in BACKUP_METHODS -> BackupAccess.handle(ctx, caller, method, extras)
+            else -> null
+        }
     }
 
     override fun getType(uri: Uri): String = "vnd.android.cursor.item/vnd.goataccount.account"

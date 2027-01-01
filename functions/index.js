@@ -165,3 +165,69 @@ exports.sendGoatPasswordResetEmail = onCall(
     return neutralResponse;
   },
 );
+
+const SSO_WINDOW_MS = 60_000;
+const SSO_MAX_PER_WINDOW = 20;
+const GOAT_PACKAGE_PATTERN = /^com\.goated?\.[a-zA-Z0-9_.]{1,100}$/;
+const recentTokenMints = new Map();
+
+function enforceSsoRateLimit(uidKey) {
+  const now = Date.now();
+  const timestamps = (recentTokenMints.get(uidKey) || []).filter((ts) => now - ts < SSO_WINDOW_MS);
+  if (timestamps.length >= SSO_MAX_PER_WINDOW) {
+    throw new HttpsError(
+      "resource-exhausted",
+      "Too many sign-in handoff requests. Please try again in a moment.",
+    );
+  }
+  timestamps.push(now);
+  recentTokenMints.set(uidKey, timestamps);
+  if (recentTokenMints.size > 2000) {
+    for (const [entryKey, list] of recentTokenMints.entries()) {
+      if (list.every((ts) => now - ts >= SSO_WINDOW_MS)) {
+        recentTokenMints.delete(entryKey);
+      }
+    }
+  }
+}
+
+/**
+ * Callable Function: Mints a short-lived Firebase custom token for the signed-in
+ * user so sibling Goat apps signed with the same release key can connect silently
+ * without asking for a password or account picker.
+ */
+exports.mintGoatAppCustomToken = onCall(
+  {
+    region: "us-central1",
+  },
+  async (request) => {
+    if (!request.auth || !request.auth.uid) {
+      throw new HttpsError("unauthenticated", "Please sign in to Goat Account first.");
+    }
+
+    const rawPkg = typeof request.data?.packageName === "string"
+      ? request.data.packageName.trim()
+      : "";
+    if (!GOAT_PACKAGE_PATTERN.test(rawPkg)) {
+      throw new HttpsError("invalid-argument", "Invalid Goat app package name.");
+    }
+
+    enforceSsoRateLimit(hashKey("sso", request.auth.uid));
+
+    try {
+      const customToken = await admin.auth().createCustomToken(request.auth.uid, {
+        goatSso: true,
+        goatApp: rawPkg,
+      });
+      return {
+        ok: true,
+        uid: request.auth.uid,
+        customToken,
+      };
+    } catch (error) {
+      console.error("Failed to mint custom token for Goat SSO", error?.code || error?.message);
+      throw new HttpsError("internal", "Could not create a sign-in token right now.");
+    }
+  },
+);
+

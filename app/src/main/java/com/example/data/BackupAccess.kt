@@ -150,11 +150,11 @@ object BackupAccess {
         }.toByteArray()
     }.getOrNull()
 
-    private fun isRevoked(context: Context, packageName: String): Boolean =
+    internal fun isRevoked(context: Context, packageName: String): Boolean =
         DevicePreferences.recordDetectedAppAccess(context, packageName, labelOf(context, packageName))?.revoked == true
 
     /** The signature is checked, not the name: anyone can copy a package name. */
-    private fun isGoatApp(context: Context, packageName: String): Boolean =
+    internal fun isGoatApp(context: Context, packageName: String): Boolean =
         context.packageManager.checkSignatures(context.packageName, packageName) == PackageManager.SIGNATURE_MATCH
 
     private fun isApproved(context: Context, packageName: String, uid: String): Boolean {
