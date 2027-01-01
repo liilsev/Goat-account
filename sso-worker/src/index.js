@@ -1,6 +1,6 @@
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 const TOKEN_AUD = "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit";
-const PACKAGE_PATTERN = /^com\\.goat\\.[A-Za-z0-9_.]{1,100}$/;
+const PACKAGE_PATTERN = /^com\.goat\.[A-Za-z0-9_.]{1,100}$/;
 
 function decodePart(part) {
   const normalized = part.replace(/-/g, "+").replace(/_/g, "/");
@@ -11,14 +11,14 @@ function decodeJson(part) {
   return JSON.parse(new TextDecoder().decode(decodePart(part)));
 }
 function pemBytes(pem) {
-  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   return Uint8Array.from(atob(body), c => c.charCodeAt(0));
 }
 function encodePart(value) {
   const bytes = new TextEncoder().encode(typeof value === "string" ? value : JSON.stringify(value));
   let binary = "";
   for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 async function verifyFirebaseIdToken(token, projectId) {
   const pieces = token.split(".");
@@ -72,7 +72,7 @@ async function mintCustomToken(uid, packageName, serviceAccount) {
   const bytes = new Uint8Array(signature);
   let binary = "";
   for (const b of bytes) binary += String.fromCharCode(b);
-  return `${unsigned}.${btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_")}`;
+  return `${unsigned}.${btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_")}`;
 }
 
 export default {
