@@ -71,13 +71,13 @@ object SsoTokenAccess {
         }
 
         return try {
-            val firstIdToken = Tasks.await(user.getIdToken(false), 15L, TimeUnit.SECONDS).token
+            var idToken = Tasks.await(user.getIdToken(false), 15L, TimeUnit.SECONDS).token
                 ?: error("Could not read current Goat Account session.")
-            var response = callMintFunction(projectId, firstIdToken, caller)
+            var response = callMintFunction(projectId, idToken, caller)
             if (response.httpCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
-                val refreshedToken = Tasks.await(user.getIdToken(true), 15L, TimeUnit.SECONDS).token
+                idToken = Tasks.await(user.getIdToken(true), 15L, TimeUnit.SECONDS).token
                     ?: error("Could not refresh Goat Account session.")
-                response = callMintFunction(projectId, refreshedToken, caller)
+                response = callMintFunction(projectId, idToken, caller)
             }
 
             if (response.httpCode !in 200..299 || response.customToken.isNullOrBlank()) {
@@ -94,6 +94,10 @@ object SsoTokenAccess {
             )
             result.putString("state", STATE_READY)
             result.putBoolean("ok", true)
+            // Share the short-lived Firebase ID token directly with trusted sibling apps.
+            // This is suitable for authenticated Firebase REST requests; it is NOT a
+            // Firebase custom token and must not be passed to signInWithCustomToken().
+            result.putString("id_token", idToken)
             result.putString("custom_token", response.customToken)
             result.putString("uid", user.uid)
             result.putString("email", user.email.orEmpty())
