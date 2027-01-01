@@ -34,8 +34,7 @@ object SsoTokenAccess {
     const val STATE_ERROR = "error"
 
     private const val TAG = "GoatSso"
-    private const val REGION = "us-central1"
-    private const val FUNCTION_NAME = "mintGoatAppCustomToken"
+    private const val SSO_WORKER_URL = "https://goat-account-sso.liilsev.workers.dev"
     private const val TIMEOUT_MS = 15_000
 
     fun handle(context: Context, caller: String): Bundle {
@@ -132,7 +131,7 @@ object SsoTokenAccess {
         idToken: String,
         callerPackage: String,
     ): FunctionResponse {
-        val url = URL("https://$REGION-$projectId.cloudfunctions.net/$FUNCTION_NAME")
+        val url = URL(SSO_WORKER_URL)
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = TIMEOUT_MS
@@ -142,10 +141,7 @@ object SsoTokenAccess {
             setRequestProperty("Authorization", "Bearer $idToken")
         }
         return try {
-            val payload = JSONObject().put(
-                "data",
-                JSONObject().put("packageName", callerPackage),
-            ).toString()
+            val payload = JSONObject().put("packageName", callerPackage).toString()
             conn.outputStream.use { out ->
                 out.write(payload.toByteArray(Charsets.UTF_8))
             }
@@ -156,16 +152,15 @@ object SsoTokenAccess {
 
             if (code in 200..299) {
                 val root = runCatching { JSONObject(body) }.getOrNull()
-                val res = root?.optJSONObject("result")
-                val token = res?.optString("customToken")?.takeIf { it.isNotBlank() }
+                val token = root?.optString("customToken")?.takeIf { it.isNotBlank() }
                 if (token != null) {
                     FunctionResponse(httpCode = code, customToken = token)
                 } else {
                     FunctionResponse(httpCode = code, errorMessage = "Invalid SSO response from server.")
                 }
             } else {
-                val errObj = runCatching { JSONObject(body).optJSONObject("error") }.getOrNull()
-                val msg = errObj?.optString("message")?.takeIf { it.isNotBlank() }
+                val msg = runCatching { JSONObject(body).optString("error") }.getOrNull()
+                    ?.takeIf { it.isNotBlank() }
                     ?: "SSO service returned HTTP $code"
                 FunctionResponse(httpCode = code, errorMessage = msg)
             }
