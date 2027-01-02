@@ -5,3 +5,4 @@ workers_dev = true
 
 [vars]
 FIREBASE_PROJECT_ID = "coated-tv"
+#deploy
